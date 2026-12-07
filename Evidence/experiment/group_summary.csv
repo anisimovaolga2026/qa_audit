@@ -1,0 +1,4 @@
+﻿control_group,n,mean_M1,mean_M2,mean_M3,mean_M4,mean_Q,min_Q,max_Q,high_level,acceptable_level,needs_improvement
+high,20,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,20,0,0
+medium,20,0.9500,0.0000,0.5891,0.9375,0.6477,0.5460,0.6988,0,16,4
+poor,20,0.7500,0.2000,0.0000,0.7500,0.4998,0.2982,0.7886,0,4,16

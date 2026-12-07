@@ -1,0 +1,387 @@
+<!doctype html><html lang="uk"><head><title>Аудит тест-кейсів</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+/* Макет: одна сторінка. Зверху смуга завантаження й кнопок, нижче підсумок, дві діаграми, текстовий звіт і таблиця. */
+:root{
+  --bg:#EEF2F6; --surface:#FFFFFF; --ink:#14243A; --muted:#566A80; --line:#D3DBE5; --navy:#14304D;
+  --accent:#0F766E; --accent-ink:#FFFFFF; --ok:#0F766E; --warn:#B45309; --bad:#B91C1C;
+  --ok-bg:#D5F0EC; --warn-bg:#FEF3C7; --bad-bg:#FEE2E2; --track:#E3E9F0; --focus:#2B6A8E;
+  --display:Cambria,Georgia,"Times New Roman",serif; --body:Calibri,"Segoe UI",Arial,sans-serif; --mono:"Courier New",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0D1724; --surface:#142133; --ink:#E5ECF4; --muted:#9BB0C6; --line:#27394F; --navy:#8CB4D8;
+  --accent:#2DD4BF; --accent-ink:#06211E; --ok:#2DD4BF; --warn:#FBBF24; --bad:#F87171;
+  --ok-bg:#11393A; --warn-bg:#3A2F10; --bad-bg:#3F1E21; --track:#21344A; --focus:#7DB6E0; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0D1724; --surface:#142133; --ink:#E5ECF4; --muted:#9BB0C6; --line:#27394F; --navy:#8CB4D8;
+  --accent:#2DD4BF; --accent-ink:#06211E; --ok:#2DD4BF; --warn:#FBBF24; --bad:#F87171;
+  --ok-bg:#11393A; --warn-bg:#3A2F10; --bad-bg:#3F1E21; --track:#21344A; --focus:#7DB6E0; color-scheme:dark; }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin-inline:auto;display:grid;gap:16px}
+h1,h2{font-family:var(--display);color:var(--navy);margin:0;text-wrap:balance}
+h1{font-size:30px;line-height:1.15}
+h2{font-size:22px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.top p{margin:0;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.controls{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.6fr);gap:16px;align-items:stretch}
+.drop{border:2px dashed var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;cursor:pointer;min-width:0;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:var(--ok-bg)}
+.drop b{font-weight:600}
+.drop .fname{font-family:var(--mono);font-size:16px;color:var(--accent);overflow-wrap:anywhere}
+.drop small{color:var(--muted);flex-basis:100%;font-size:15px}
+.side{display:flex;flex-wrap:wrap;gap:10px;align-items:end;align-content:center}
+label.date{display:grid;gap:4px;font-size:15px;color:var(--muted)}
+input[type=date]{font:inherit;font-family:var(--mono);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:8px 10px;min-height:42px}
+button{font:inherit;font-weight:600;border-radius:5px;padding:9px 16px;min-height:42px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.paste{display:block;margin-top:14px}
+.paste label{display:block;font-size:16px;color:var(--muted);margin-bottom:6px}
+textarea#paste{width:100%;min-height:96px;resize:vertical;font:inherit;font-family:var(--mono);font-size:15px;line-height:1.5;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:10px 12px}
+textarea#paste:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.primary:hover{filter:brightness(1.08)}
+button:focus-visible,input:focus-visible,.drop:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.err{display:none;border:1px solid var(--bad);background:var(--bad-bg);color:var(--bad);border-radius:6px;padding:12px 16px;font-weight:600}
+.err.show{display:block}
+.warn{display:none;border:1px solid var(--warn);background:var(--warn-bg);color:var(--ink);border-radius:6px;padding:12px 16px}
+.warn.show{display:block}
+.warn b{color:var(--warn)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+.tile span{display:block;color:var(--muted);font-size:16px}
+.tile strong{display:block;font-family:var(--display);font-size:38px;line-height:1.15;color:var(--navy);font-variant-numeric:tabular-nums}
+.tile.k strong{color:var(--accent)}
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+.charts h2,.report h2{margin-bottom:8px}
+.chartbox{max-height:420px;overflow:auto}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--body);fill:var(--ink)}
+svg .m{fill:var(--muted)}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .thr{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 4}
+.lv-high{--c:var(--ok);--cb:var(--ok-bg)} .lv-mid{--c:var(--warn);--cb:var(--warn-bg)} .lv-low{--c:var(--bad);--cb:var(--bad-bg)}
+.report{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.rhead h2{margin:0}
+pre{margin:0;font-family:var(--mono);font-size:16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:12px 14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:38px;padding:4px 14px;font-weight:600;font-size:16px}
+.seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--surface)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:17px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+th.n{text-align:right}
+td.id{font-family:var(--mono);white-space:nowrap}
+td.q{font-weight:700}
+.pill{display:inline-block;border-radius:4px;padding:2px 10px;font-size:15px;font-weight:600;white-space:nowrap;background:var(--cb);color:var(--c)}
+td.rec{min-width:260px;color:var(--ink)}
+td.metric-issue{background:color-mix(in srgb,var(--bad-bg) 45%,var(--surface))}
+.note{color:var(--muted);font-size:16px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:var(--surface);padding:9px 16px;border-radius:5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-width:900px){.controls,.charts{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.run{display:grid;gap:8px}
+.console{background:#0E1B2A;color:#D7E3F0;border-radius:6px;padding:12px 16px;font-family:var(--mono);font-size:16px;line-height:1.6;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.console .p{color:#5EEAD4}.console .d{color:#93A8BD}
+#tcpanel .tablewrap{max-height:520px;overflow:auto}
+#tcpanel td{white-space:pre-wrap;overflow-wrap:anywhere;min-width:120px}
+#tcpanel td.id{min-width:0;white-space:nowrap}
+#tcpanel th{position:sticky;top:0;background:var(--surface)}
+button.tid{font-family:var(--mono);font-weight:600;min-height:32px;padding:3px 8px;white-space:nowrap;color:var(--accent)}
+tr.det td{background:var(--bg);padding:10px 14px}
+dl.tc{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}
+dl.tc dt{color:var(--muted);font-size:15px}
+dl.tc dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.svgbox{background:#fff;border:1px solid var(--line);border-radius:5px;padding:6px}
+.svgbox svg text{font-size:30px}
+.svgbox svg text:first-of-type{display:none}
+.svgbox svg text[font-size="22"]{font-size:36px}
+ul.recs{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+th .mname{display:block;font-size:15px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink)}
+.mtag{font-family:var(--mono);font-weight:700;font-size:14px;padding:0 6px;border-radius:4px;background:var(--bad-bg);color:var(--bad)}
+</style>
+</head><body><div class="wrap">
+  <header class="top">
+    <h1>Аудит тест-кейсів</h1>
+    <p>Усі обчислення виконує qa_audit.py: метрики M1–M4 та індекс Q</p>
+  </header>
+
+  <section class="panel controls" aria-label="Завантаження">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Вибрати CSV-файл з тест-кейсами">
+      <b>Перетягніть CSV сюди або натисніть, щоб вибрати файл</b>
+      <span class="fname" id="fname"></span>
+      <small>Потрібні колонки: id, title, preconditions, steps, expected_result, last_updated, status. Розділювач — кома (також розпізнаються «;» і табуляція), кодування UTF-8.</small>
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="side">
+      <label class="date">Дата оцінювання (--as-of)<input type="date" id="asof"></label>
+      <button class="primary" id="run" type="button">Оцінити</button>
+      <button id="sample" type="button">Завантажити приклад</button>
+      <button id="viewtc" type="button" aria-expanded="false" aria-controls="tcpanel">Переглянути тест-кейси</button>
+      <button id="copycsv" type="button">Копіювати results.csv</button>
+      <button id="clear" type="button">Очистити</button>
+    </div>
+  </section>
+
+  <section class="panel paste" aria-label="Вставлення CSV">
+    <label for="paste">Або вставте CSV-текст (скопійований з файлу, Excel чи Google Таблиць; розділювач кома, крапка з комою або табуляція — буде розпізнано)</label>
+    <textarea id="paste" spellcheck="false" placeholder="id,title,preconditions,steps,expected_result,last_updated,status&#10;TC-001,Вхід у систему,..."></textarea>
+  </section>
+
+  <div class="err" id="err" role="alert"></div>
+  <div class="warn" id="warn" role="status"></div>
+
+  <section class="panel" id="tcpanel" style="display:none" aria-label="Вхідні тест-кейси">
+    <h2 id="tctitle" style="margin-bottom:8px">Вхідні тест-кейси</h2>
+    <div class="tablewrap"><table><thead id="tchead"></thead><tbody id="tcrows"></tbody></table></div>
+  </section>
+
+  <section class="panel run" id="runpanel" style="display:none" aria-label="Запуск прототипу"><h2>Запуск qa_audit.py</h2><div class="console" id="console"></div></section>
+
+  <div id="out" style="display:none;gap:16px">
+    <section class="tiles" aria-label="Підсумок">
+      <div class="tile"><span>Тест-кейсів</span><strong id="t-count">–</strong></div>
+      <div class="tile k"><span>Середній Q</span><strong id="t-mean">–</strong></div>
+      <div class="tile"><span>Мінімальний Q</span><strong id="t-min">–</strong></div>
+      <div class="tile"><span>Максимальний Q</span><strong id="t-max">–</strong></div>
+    </section>
+
+    <section class="charts">
+      <div class="panel"><h2>Розподіл за рівнями (quality_distribution.svg)</h2><div id="dist"></div></div>
+      <div class="panel"><h2>Q кожного тест-кейса</h2><div class="chartbox" id="bars"></div></div>
+    </section>
+
+    <section class="report">
+      <div class="panel">
+        <div class="rhead"><h2>Зведення (summary.txt)</h2><button id="copysum" type="button">Копіювати</button></div>
+        <pre id="summary"></pre>
+        <p class="note" style="margin:10px 0 0">Рівні: Q ≥ 0,80 — високий; 0,60 ≤ Q &lt; 0,80 — прийнятний; Q &lt; 0,60 — потребує доопрацювання. Q = 0,4554·M1 + 0,2628·M2 + 0,1409·M3 + 0,1409·M4.</p>
+      </div>
+      <div class="panel">
+        <div class="rhead"><h2>Результати (results.csv)</h2>
+          <div class="seg" id="seg" role="group" aria-label="Фільтр за рівнем">
+            <button type="button" data-f="all" aria-pressed="true">Усі</button>
+            <button type="button" data-f="високий" aria-pressed="false">Високий</button>
+            <button type="button" data-f="прийнятний" aria-pressed="false">Прийнятний</button>
+            <button type="button" data-f="потребує доопрацювання" aria-pressed="false">Доопрацювання</button>
+          </div>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>id</th><th class="n">M1<span class="mname">повнота</span></th><th class="n">M2<span class="mname">унікальність</span></th><th class="n">M3<span class="mname">актуальність</span></th><th class="n">M4<span class="mname">однозначність</span></th><th class="n">Q</th><th>Рівень</th><th>Рекомендації</th><th>Дублікат з</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>// ===== Інтерфейс: усі обчислення виконує qa_audit.py на сервері =====
+const $ = id => document.getElementById(id);
+const fmt = v => v.toFixed(4).replace(".", ",");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lvCls = l => l === "високий" ? "lv-high" : l === "прийнятний" ? "lv-mid" : "lv-low";
+let csvText = "", current = null, filter = "all", opened = new Set();
+function todayIso() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1600); }
+async function copy(text, label) {
+  try { await navigator.clipboard.writeText(text); toast(label + " скопійовано"); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} ta.remove(); toast(ok ? label + " скопійовано" : "Не вдалося скопіювати"); }
+}
+// Розбір results.csv, який повернув прототип (лише для показу, без розрахунків)
+function parseRows(text, delim) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === delim) { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); f = ""; rows.push(row); row = []; }
+    else f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function parseCsv(text) {
+  const rows = parseRows(text, ","), h = rows[0];
+  return rows.slice(1).filter(r => r.length > 1).map(r => { const o = {}; h.forEach((k, i) => o[k] = r[i] ?? ""); return o; });
+}
+function barsChart(a) {
+  const rowH = 32, top = 36, left = 84, right = 70, W = 560, plotW = W - left - right, H = top + a.length * rowH + 8;
+  const X = q => left + plotW * q;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Значення Q для кожного тест-кейса">`;
+  [0, 0.2, 0.4, 0.6, 0.8, 1].forEach(t => { s += `<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${top - 6}" y2="${H - 6}"/><text class="m" x="${X(t)}" y="18" text-anchor="middle" font-size="16">${String(t).replace(".", ",")}</text>`; });
+  [0.6, 0.8].forEach(t => s += `<line class="thr" x1="${X(t)}" x2="${X(t)}" y1="${top - 6}" y2="${H - 6}"/>`);
+  a.forEach((r, i) => {
+    const y = top + i * rowH, w = plotW * r.Q, id = r.id.length > 9 ? r.id.slice(0, 8) + "…" : r.id;
+    s += `<g class="${lvCls(r.level)}"><text x="${left - 8}" y="${y + 19}" text-anchor="end" font-size="16" style="font-family:var(--mono)">${esc(id)}</text>`
+       + `<rect x="${left}" y="${y + 4}" width="${Math.max(w, 1)}" height="${rowH - 9}" fill="var(--c)" rx="2"><title>${esc(r.id)}: Q = ${fmt(r.Q)}</title></rect>`
+       + `<text x="${left + w + 6}" y="${y + 20}" font-size="16" font-weight="600">${fmt(r.Q)}</text></g>`;
+  });
+  return s + `</svg>`;
+}
+const metricKeys = ["M1", "M2", "M3", "M4"];
+// Метрика рекомендації визначається за її текстом із results.csv (без розрахунків)
+const REC_METRIC = [["заповнити відсутні", "M1"], ["перевірити тест-кейс на дублювання", "M2"], ["переглянути та актуалізувати", "M3"], ["замінити нечіткі", "M4"]];
+const recMetric = t => (REC_METRIC.find(([p]) => t.startsWith(p)) || [])[1];
+// Клітинка метрики підсвічується, лише якщо прототип дав за нею рекомендацію
+function metricCells(result) {
+  const flagged = String(result.rec || "").split("; ").map(recMetric);
+  return metricKeys.map(key =>
+    `<td class="n${flagged.includes(key) ? " metric-issue" : ""}">${fmt(result[key])}</td>`
+  ).join("");
+}
+// Позначка метрики біля кожної рекомендації
+function recCell(rec) {
+  const items = String(rec || "").split("; ").map(t => {
+    const m = recMetric(t);
+    return `<li>${m ? `<span class="mtag">${m}</span> ` : ""}${esc(t).replace(/\p{L}-\d+/gu, x => `<span style="white-space:nowrap">${x}</span>`)}</li>`;
+  });
+  return `<td class="rec"><ul class="recs">${items.join("")}</ul></td>`;
+}
+function renderRows() {
+  const list = current.a.filter(r => filter === "all" || r.level === filter);
+  $("rows").innerHTML = list.length ? list.map(r => `<tr class="${lvCls(r.level)}"><td class="id"><button type="button" class="tid" data-id="${esc(r.id)}" aria-expanded="${opened.has(r.id)}" title="Показати тест-кейс">${opened.has(r.id) ? "▾" : "▸"} ${esc(r.id)}</button></td>`
+    + metricCells(r)
+    + `<td class="n q">${fmt(r.Q)}</td><td><span class="pill">${esc(r.level)}</span></td>${recCell(r.rec)}<td class="id">${esc(r.dup || "—")}</td></tr>`
+    + (opened.has(r.id) ? detailRow(r.id) : "")).join("")
+    : `<tr><td colspan="9" class="note">У цьому рівні тест-кейсів немає.</td></tr>`;
+}
+// Вхідні поля тест-кейсу під рядком результату (дані з CSV, переданого прототипу; без розрахунків)
+function inputById(text) {
+  const rows = parseRows(text, ",").filter(r => r.some(x => x.trim() !== "")), h = (rows[0] || []).map(k => k.trim()), k = h.indexOf("id"), m = {};
+  rows.slice(1).forEach(r => { const id = (r[k] ?? "").trim(); if (k >= 0 && !(id in m)) m[id] = h.map((name, i) => [name, r[i] ?? ""]); });
+  return m;
+}
+function detailRow(id) {
+  const f = current.input[id];
+  const body = f ? `<dl class="tc">${f.filter(([n]) => n !== "id").map(([n, v]) => `<dt>${esc(n)}</dt><dd>${v.trim() ? esc(v) : "—"}</dd>`).join("")}</dl>`
+    : `<span class="note">Тест-кейс не знайдено у вхідних даних.</span>`;
+  return `<tr class="det"><td colspan="9">${body}</td></tr>`;
+}
+function showConsole(r, running) {
+  const c = $("console");
+  if (running) { c.innerHTML = `<span class="p">$</span> виконується…`; return; }
+  let h = `<span class="p">$</span> ${esc(r.command)}\n`;
+  if (r.stdout) h += esc(r.stdout);
+  if (r.stderr) h += `<span style="color:#FCA5A5">${esc(r.stderr)}</span>`;
+  h += `<span class="d">код виходу ${r.returncode} · ${r.ms} мс</span>`;
+  c.innerHTML = h;
+}
+async function run() {
+  const err = $("err");
+  if (!csvText) { err.textContent = "ПОМИЛКА: спочатку виберіть CSV-файл або завантажте приклад"; err.classList.add("show"); return; }
+  const w = dateWarning(); $("warn").innerHTML = w; $("warn").classList.toggle("show", !!w);
+  $("runpanel").style.display = ""; showConsole(null, true);
+  let r;
+  try {
+    const resp = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv: csvText, as_of: $("asof").value || todayIso() }) });
+    r = await resp.json();
+  } catch (e) {
+    $("console").textContent = ""; err.textContent = "ПОМИЛКА: немає зв'язку з демо-сервером. Запустіть demo_server.py"; err.classList.add("show"); $("out").style.display = "none"; return;
+  }
+  showConsole(r, false);
+  if (!r.ok) { current = null; $("out").style.display = "none"; err.textContent = r.error; err.classList.add("show"); return; }
+  err.classList.remove("show");
+  const a = parseCsv(r.results_csv).map(o => ({ id: o.id, M1: +o.M1_completeness, M2: +o.M2_uniqueness, M3: +o.M3_actuality, M4: +o.M4_unambiguity, Q: +o.Q, level: o.quality_level, rec: o.recommendations, dup: o.duplicate_of || "" }));
+  current = { a, r, input: inputById(csvText) }; opened = new Set();
+  const sm = Object.fromEntries(r.summary_txt.trim().split("\n").map(l => l.split(": ")));
+  $("out").style.display = "grid";
+  $("t-count").textContent = sm["Кількість тест-кейсів"];
+  $("t-mean").textContent = sm["Середній Q"].replace(".", ","); $("t-min").textContent = sm["Мінімальний Q"].replace(".", ","); $("t-max").textContent = sm["Максимальний Q"].replace(".", ",");
+  $("bars").innerHTML = barsChart(a);
+  $("dist").innerHTML = `<div class="svgbox">${r.chart_svg}</div>`;
+  $("summary").textContent = r.summary_txt;
+  renderRows();
+}
+// Підготовка вхідного тексту до qa_audit.py (лише перетворення розділювача, без розрахунків):
+// з Excel вставляється табуляція, з української локалі Excel — крапка з комою; прототип очікує кому.
+function detectDelim(t) { const h = t.split(/\r?\n/, 1)[0]; return h.includes("\t") ? "\t" : (h.split(";").length > h.split(",").length ? ";" : ","); }
+function normalizeCsv(t) {
+  if (t.charCodeAt(0) === 0xFEFF) t = t.slice(1);
+  const d = detectDelim(t);
+  if (d === ",") return { text: t, delim: d };
+  const q = f => /[",\r\n]/.test(f) ? '"' + f.replace(/"/g, '""') + '"' : f;
+  return { text: parseRows(t, d).map(r => r.map(q).join(",")).join("\n") + "\n", delim: d };
+}
+// Попередження про дати: прототип розпізнає лише YYYY-MM-DD, інакше M3 = 0 (підрозділ 3.3.4). Дані не змінюються.
+function dateWarning() {
+  const rows = parseRows(csvText, ",").filter(r => r.some(x => x.trim() !== ""));
+  const h = rows[0] || [], k = h.map(x => x.trim()).indexOf("last_updated");
+  if (k < 0) return "";
+  const bad = [];
+  rows.slice(1).forEach(r => {
+    const v = (r[k] || "").trim();
+    if (!v) return;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    const ok = m && new Date(+m[1], +m[2] - 1, +m[3]).getMonth() === +m[2] - 1 && new Date(+m[1], +m[2] - 1, +m[3]).getDate() === +m[3];
+    if (!ok) bad.push(v);
+  });
+  if (!bad.length) return "";
+  const ex = [...new Set(bad)].slice(0, 3).map(x => "«" + x + "»").join(", ");
+  return `<b>Увага:</b> у ${bad.length} із ${rows.length - 1} рядків колонка last_updated не у форматі РРРР-ММ-ДД (наприклад, ${esc(ex)}). Для таких тест-кейсів актуальність M3 = 0, і Q буде занижено. У Excel задайте для цієї колонки текстовий формат і введіть дати як 2026-08-12.`;
+}
+// Перегляд вхідних тест-кейсів: показ завантаженого CSV як є, без розрахунків і змін даних
+function renderInput() {
+  const rows = parseRows(csvText, ",").filter(r => r.some(x => x.trim() !== ""));
+  const h = rows[0] || [], body = rows.slice(1);
+  $("tctitle").textContent = `Вхідні тест-кейси (${body.length})`;
+  $("tchead").innerHTML = "<tr>" + h.map(k => `<th>${esc(k.trim())}</th>`).join("") + "</tr>";
+  $("tcrows").innerHTML = body.length ? body.map(r => "<tr>" + h.map((k, i) => `<td${k.trim() === "id" ? ' class="id"' : ""}>${esc(r[i] ?? "")}</td>`).join("") + "</tr>").join("")
+    : `<tr><td colspan="${h.length || 1}" class="note">У файлі немає тест-кейсів.</td></tr>`;
+}
+function toggleInput(show) {
+  $("tcpanel").style.display = show ? "" : "none";
+  $("viewtc").textContent = show ? "Сховати тест-кейси" : "Переглянути тест-кейси";
+  $("viewtc").setAttribute("aria-expanded", String(show));
+  if (show) renderInput();
+}
+function setFile(text, name, fromTextarea) {
+  current = null; $("out").style.display = "none"; $("runpanel").style.display = "none"; $("warn").classList.remove("show"); $("err").classList.remove("show");
+  const n = normalizeCsv(text); csvText = n.text;
+  if ($("tcpanel").style.display !== "none") renderInput();
+  $("fname").textContent = name + (n.delim === "\t" ? " · табуляцію перетворено на кому" : n.delim === ";" ? " · «;» перетворено на кому" : "");
+  if (!fromTextarea) $("paste").value = text.length < 200000 ? text : "";
+}
+function readFile(f) {
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { setFile(String(rd.result), f.name, false); if (!$("asof").value) $("asof").value = todayIso(); };
+  rd.readAsText(f, "utf-8");
+}
+async function loadSample() {
+  const s = await (await fetch("/api/sample")).json();
+  setFile(s.csv, s.name + " (приклад)", false); $("asof").value = "2026-08-25"; await run();
+}
+const drop = $("drop");
+drop.addEventListener("click", () => $("file").click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change", e => { readFile(e.target.files[0]); e.target.value = ""; });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => readFile(e.dataTransfer.files[0]));
+$("paste").addEventListener("input", () => { const v = $("paste").value; if (v.trim()) setFile(v, "вставлений текст", true); else { csvText = ""; $("fname").textContent = ""; toggleInput(false); } });
+$("viewtc").addEventListener("click", () => {
+  if ($("tcpanel").style.display !== "none") return toggleInput(false);
+  if (!csvText) { $("err").textContent = "ПОМИЛКА: спочатку виберіть CSV-файл або завантажте приклад"; $("err").classList.add("show"); return; }
+  $("err").classList.remove("show"); toggleInput(true);
+});
+$("paste").addEventListener("paste", () => setTimeout(() => { if ($("paste").value.trim() && !$("asof").value) $("asof").value = todayIso(); }, 0));
+$("clear").addEventListener("click", () => { csvText = ""; current = null; filter = "all"; $("paste").value = ""; $("fname").textContent = ""; $("asof").value = ""; $("err").classList.remove("show"); $("warn").classList.remove("show"); $("runpanel").style.display = "none"; $("out").style.display = "none"; toggleInput(false); document.querySelectorAll("#seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "all" ? "true" : "false")); });
+$("run").addEventListener("click", run);
+$("sample").addEventListener("click", loadSample);
+$("copycsv").addEventListener("click", () => current && copy(current.r.results_csv, "results.csv"));
+$("copysum").addEventListener("click", () => current && copy(current.r.summary_txt, "summary.txt"));
+$("rows").addEventListener("click", e => { const b = e.target.closest("button.tid"); if (!b || !current) return; const id = b.dataset.id; opened.has(id) ? opened.delete(id) : opened.add(id); renderRows(); });
+$("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !current) return; filter = b.dataset.f; document.querySelectorAll("#seg button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); renderRows(); });
+
+</script></body></html>
